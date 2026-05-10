@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "Translation": {
+      "title": "Translation",
+      "description": "Records of past translations performed by the user.",
+      "type": "object",
+      "properties": {
+        "sourceText": { "type": "string", "description": "The original text provided for translation." },
+        "translatedText": { "type": "string", "description": "The resulting translated text." },
+        "sourceLang": { "type": "string", "description": "Detected or specified source language." },
+        "targetLang": { "type": "string", "description": "Target language for translation." },
+        "type": { "type": "string", "enum": ["text", "file", "media"], "description": "The medium of translation." },
+        "fileName": { "type": "string", "description": "Name of the file if type is 'file'." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the translation occurred." },
+        "userId": { "type": "string", "description": "The UID of the user who performed the translation." }
+      },
+      "required": ["sourceText", "translatedText", "sourceLang", "targetLang", "type", "timestamp", "userId"]
+    }
+  },
+  "firestore": {
+    "/translations/{translationId}": {
+      "schema": "Translation",
+      "description": "Collection of all translations across users."
+    }
+  }
+}

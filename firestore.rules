@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    function isValidTranslation(data) {
+      return data.keys().hasAll(['sourceText', 'translatedText', 'sourceLang', 'targetLang', 'type', 'timestamp', 'userId'])
+        && data.keys().size() <= 8
+        && data.sourceText is string && data.sourceText.size() <= 5000
+        && data.translatedText is string && data.translatedText.size() <= 5000
+        && data.sourceLang is string && data.sourceLang.size() <= 50
+        && data.targetLang is string && data.targetLang.size() <= 50
+        && data.type in ['text', 'file', 'media']
+        && data.userId == request.auth.uid
+        && data.timestamp is string; // Simplified for ISO string from client as per blueprint
+    }
+
+    // --- Collections ---
+    
+    match /translations/{translationId} {
+      allow read, delete: if isSignedIn() && isOwner(existing().userId);
+      allow create: if isSignedIn() && isValidTranslation(incoming()) && isOwner(incoming().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      // Note: updates are generally not needed for history records, so we restrict them.
+      allow update: if false;
+    }
+  }
+}
